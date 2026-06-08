@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DC Deployment Window Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #10141a;
+    --border: #1e2530;
+    --green: #00e676;
+    --green-dim: #00e67622;
+    --green-border: #00e67666;
+    --red: #ff3d5a;
+    --red-dim: #ff3d5a1a;
+    --red-border: #ff3d5a55;
+    --yellow: #ffd740;
+    --yellow-dim: #ffd7401a;
+    --yellow-border: #ffd74066;
+    --text: #e8edf5;
+    --muted: #5a6478;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-mono);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    /* small left/right margin */
+    padding: 24px 8px 40px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .header h1 {
+    font-family: var(--font-display);
+    font-size: clamp(18px, 3.5vw, 28px);
+    letter-spacing: 0.08em;
+    color: var(--text);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .ist-block {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0px 11px;
+  }
+
+  .ist-label { color: var(--muted); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+  .ist-time  { font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: 0.04em; }
+
+  .summary {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 50%;
+  }
+
+  .top-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 16px;
+    margin: 0 auto 12px;
+    padding: 0 10px;
+    width: 100%;
+  }
+  .top-status-row .header {
+    flex: 1 1 320px;
+    min-width: 220px;
+    text-align: center;
+    margin-bottom: 0;
+  }
+  .status-ist {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  .top-status-row .header h1 {
+    margin: 0;
+    font-size: clamp(18px, 2vw, 28px);
+  }
+
+  .status-ist {
+    margin-left: auto;
+  }
+
+  .summary-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .summary-pill.green  { border-color: var(--green-border);  background: var(--green-dim);  color: var(--green); }
+  .summary-pill.red    { border-color: var(--red-border);    background: var(--red-dim);    color: var(--red); }
+  .summary-pill.yellow { border-color: var(--yellow-border); background: var(--yellow-dim); color: var(--yellow); }
+  .summary-pill .dot   { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  .grid {
+    display: grid;
+    /* force 5 cards per row on wide screens, with flexible sizing */
+    grid-template-columns: repeat(5, minmax(220px, 1fr));
+    gap: 50px;
+    width: 100%;
+    margin: 0;
+    padding: 50px 50px;
+    margin-top: 2%;
+  }
+
+  /* Responsive fallbacks */
+  @media (max-width: 1400px) {
+    .grid { grid-template-columns: repeat(4, minmax(200px, 1fr)); }
+  }
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: repeat(3, minmax(180px, 1fr)); }
+  }
+  @media (max-width: 800px) {
+    .grid { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: repeat(1, minmax(140px, 1fr)); padding: 0 8px; }
+  }
+
+  .card {
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.4s, box-shadow 0.4s;
+    font-size: 15px;
+  }
+
+  .card.allowed    { border-color: var(--green-border);  box-shadow: 0 0 18px var(--green-dim); }
+  .card.restricted { border-color: var(--red-border);    box-shadow: 0 0 12px var(--red-dim); }
+  .card.warning    { border-color: var(--yellow-border) !important; box-shadow: 0 0 18px var(--yellow-dim) !important; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #0d1117;
+  }
+
+  .card-name {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+
+  .card-status-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .card-status-label.green  { color: var(--green); }
+  .card-status-label.red    { color: var(--red); }
+  .card-status-label.yellow { color: var(--yellow); }
+
+  /* Big centred local time */
+  .local-time-wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px 16px 18px;
+    border-bottom: 1px solid #1a2030;
+  }
+
+  .local-time-dc {
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.02em;
+  }
+
+  .local-time-sep {
+    font-size: 26px;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1;
+    user-select: none;
+  }
+
+  .local-time-val {    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-body { padding: 4px 0 0; }
+
+  /* Window row — brighter */
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 16px;
+  }
+  .row:not(:last-child) { border-bottom: 1px solid #1a2030; }
+
+  .row-label {
+    color: #8899aa;
+    font-size: 13px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .row-val {
+    font-weight: 600;
+    font-size: 15px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #8899aa;
+  }
+  .row-val.green  { color: var(--green); }
+  .row-val.red    { color: var(--red); }
+  .row-val.yellow { color: var(--yellow); }
+  .row-val.muted  { color: var(--muted); }
+
+  /* Ends In / Opens In — plain row, no box */
+  .timer-block {
+    margin: 0;
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #1a2030;
+  }
+
+  .timer-label {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(136, 153, 170, 0.85);
+  }
+  .timer-label.green  { color: #8899aa; }
+  .timer-label.red    { color: #8899aa; }
+  .timer-label.yellow { color: #8899aa; }
+
+  .timer-val {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+  .timer-val.green  { color: var(--green); }
+  .timer-val.red    { color: var(--red); }
+  .timer-val.yellow { color: var(--yellow); }
+
+  .prog-wrap { padding: 10px 12px 14px; }
+  .prog-bar-bg { height: 4px; background: #1a2030; border-radius: 2px; overflow: hidden; }
+  .prog-bar-fill { height: 100%; border-radius: 2px; transition: width 60s linear; }
+  .prog-bar-fill.green  { background: var(--green); }
+  .prog-bar-fill.red    { background: var(--red); }
+  .prog-bar-fill.yellow { background: var(--yellow); }
+
+  @keyframes pulse-yellow { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .card.warning .prog-bar-fill { animation: pulse-yellow 1.4s ease-in-out infinite; }
+
+  .blackout-card .row {
+    justify-content: flex-start;
+  }
+  .blackout-card .row-label {
+    display: none;
+  }
+  .blackout-card .row-val {
+    text-align: left;
+  }
+
+  /* ===== Zoom controls (top-right, auto-hide) ===== */
+  .zoom-controls {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .zoom-controls.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .zoom-btn {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text);
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .zoom-btn:hover {
+    color: var(--green);
+    border-color: var(--green-border);
+    background: var(--green-dim);
+  }
+  .zoom-btn:active { transform: scale(0.92); }
+  .zoom-level {
+    min-width: 48px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Invisible hover zone so controls reappear when mouse goes top-right */
+  .zoom-hover-zone {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 220px;
+    height: 90px;
+    z-index: 9998;
+  }
+</style>
+</head>
+<body>
+
+<!-- Hover zone (top-right) that re-triggers the zoom controls -->
+<div class="zoom-hover-zone" id="zoomHoverZone"></div>
+
+<!-- Zoom controls (auto-hide after 10s, reappear on hover) -->
+<div class="zoom-controls" id="zoomControls">
+  <button class="zoom-btn" id="zoomOutBtn" title="Zoom out" aria-label="Zoom out">&minus;</button>
+  <span class="zoom-level" id="zoomLevel">100%</span>
+  <button class="zoom-btn" id="zoomInBtn" title="Zoom in" aria-label="Zoom in">+</button>
+</div>
+
+<div class="top-status-row">
+  
+  <div class="summary" id="summary"></div>
+  <div class="header">
+    <h1 style="font-size: 3rem;">Deployment Availability Dashboard</h1>
+  </div>
+  <div class="ist-block status-ist">
+    <div>
+      <div class="ist-label">Current IST</div>
+      <div class="ist-time" id="ist-time">--:-- --</div>
+    </div>
+  </div>
+</div>
+<div class="grid" id="clockGrid"></div>
+
+<script>
+/* ============================================================
+   Zoom controls + auto-hide logic
+   - "+" / "-" adjust the page zoom (resolution scaling)
+   - Controls auto-hide 10s after the last interaction
+   - Re-appear when the mouse hovers the top-right area
+   ============================================================ */
+(function () {
+  const ZOOM_STEP = 0.1;          // 10% per click
+  const ZOOM_MIN  = 0.5;          // 50%
+  const ZOOM_MAX  = 2.0;          // 200%
+  const HIDE_DELAY = 10000;       // 10 seconds
+  const STORAGE_KEY = 'dashboardZoomLevel';
+
+  let zoom = parseFloat(localStorage.getItem(STORAGE_KEY)) || 1;
+  let hideTimer = null;
+
+  const controls  = document.getElementById('zoomControls');
+  const hoverZone = document.getElementById('zoomHoverZone');
+  const levelEl   = document.getElementById('zoomLevel');
+  const inBtn     = document.getElementById('zoomInBtn');
+  const outBtn    = document.getElementById('zoomOutBtn');
+
+  function applyZoom() {
+    zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(zoom * 100) / 100));
+    // `zoom` is well supported in Chromium-based browsers; fall back to transform.
+    if ('zoom' in document.body.style) {
+      document.body.style.zoom = zoom;
+    } else {
+      document.body.style.transformOrigin = 'top center';
+      document.body.style.transform = 'scale(' + zoom + ')';
+      document.body.style.width = (100 / zoom) + '%';
+    }
+    levelEl.textContent = Math.round(zoom * 100) + '%';
+    localStorage.setItem(STORAGE_KEY, zoom);
+  }
+
+  function showControls() {
+    controls.classList.add('visible');
+    resetHideTimer();
+  }
+
+  function hideControls() {
+    controls.classList.remove('visible');
+  }
+
+  function resetHideTimer() {
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideControls, HIDE_DELAY);
+  }
+
+  inBtn.addEventListener('click', function () {
+    zoom += ZOOM_STEP;
+    applyZoom();
+    showControls();
+  });
+
+  outBtn.addEventListener('click', function () {
+    zoom -= ZOOM_STEP;
+    applyZoom();
+    showControls();
+  });
+
+  // Reveal on hover over the top-right zone or the controls themselves
+  hoverZone.addEventListener('mouseenter', showControls);
+  controls.addEventListener('mouseenter', showControls);
+  controls.addEventListener('mousemove', resetHideTimer);
+  // Keep visible while the pointer is over the controls; restart timer on leave
+  controls.addEventListener('mouseleave', resetHideTimer);
+
+  // Initialise: apply saved zoom, show briefly, then auto-hide after 10s
+  applyZoom();
+  showControls();
+})();
+
+const zones = [
+  {name:"IN",  tz:"Asia/Kolkata",        start:"18:00", end:"09:00"},
+  {name:"INEC",  tz:"Asia/Kolkata",        start:"18:00", end:"09:00"},
+  {name:"NIC", tz:"Asia/Kolkata",        start:"18:00", end:"09:00"},
+  {name:"UBI", tz:"Asia/Kolkata",        start:"18:00", end:"09:00"},
+  {name:"US",  tz:"America/Los_Angeles", start:"06:30", end:"21:30"},
+  {name:"EU",  tz:"Europe/Amsterdam",    start:"21:30", end:"12:30"},
+  {name:"UK",  tz:"Europe/London",       start:"22:30", end:"13:30"},
+  {name:"AU",  tz:"Australia/Sydney",    start:"13:30", end:"04:30"},
+  {name:"JP",  tz:"Asia/Tokyo",          start:"14:30", end:"05:30"},
+  {name:"CA",  tz:"America/Toronto",     start:"03:30", end:"18:30"},
+  {name:"SA",  tz:"Asia/Riyadh",         start:"20:30", end:"11:30"},
+  {name:"CN",  tz:"Asia/Shanghai",       start:"15:30", end:"06:30"},
+  {name:"SG",  tz:"Asia/Singapore",      start:"15:30", end:"06:30"},
+  {name:"UAE", tz:"Asia/Dubai",          start:"19:30", end:"10:30"}
+];
+
+
+function nowIn(tz, opts) {
+  return new Date().toLocaleString("en-US", {timeZone: tz, ...opts});
+}
+
+function toMinutes(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function fmt12(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const d = new Date(); d.setHours(h, m, 0);
+  return d.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit", hour12:true});
+}
+
+function minutesToHM(mins) {
+  const h = Math.floor(mins / 60);
+  const m = Math.floor(mins % 60);
+  return h > 0 ? `${h}h ${String(m).padStart(2,'0')}m` : `${m}m`;
+}
+
+function getISTMinutes() {
+  const s = nowIn("Asia/Kolkata", {hour12:false, hour:"2-digit", minute:"2-digit"});
+  const [h, m] = s.split(":").map(Number);
+  return (h % 24) * 60 + m;
+}
+
+function isAllowed(curMin, start, end) {
+  const s = toMinutes(start), e = toMinutes(end);
+  if (s > e) return curMin >= s || curMin <= e;
+  return curMin >= s && curMin <= e;
+}
+
+function timeInfo(curMin, start, end) {
+  const s = toMinutes(start), e = toMinutes(end), DAY = 1440;
+  const allowed = isAllowed(curMin, start, end);
+  if (allowed) {
+    const rem  = (e >= curMin) ? e - curMin : (DAY - curMin + e);
+    const wlen = (e >= s) ? e - s : (DAY - s + e);
+    const pct  = Math.max(0, Math.min(100, (1 - rem / wlen) * 100));
+    return { allowed: true, rem, pct };
+  } else {
+    const until = (s >= curMin) ? s - curMin : (DAY - curMin + s);
+    return { allowed: false, until };
+  }
+}
+
+// Build cards
+zones.forEach(z => {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.id = "card-" + z.name;
+
+  card.innerHTML = `
+    <div class="card-head">
+      <div class="card-name">${z.name}</div>
+      <div class="card-status-label" id="badge-${z.name}">…</div>
+    </div>
+    <div class="local-time-wrap">
+      <div class="local-time-val" id="lt-${z.name}">--:-- --</div>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <span class="row-label">Window (IST)</span>
+        <span class="row-val" id="win-${z.name}">${fmt12(z.start)} – ${fmt12(z.end)}</span>
+      </div>
+    </div>
+    <div class="timer-block" id="tb-${z.name}">
+      <span class="timer-label" id="tl-label-${z.name}">Ends In</span>
+      <span class="timer-val"   id="tl-${z.name}">…</span>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-bar-bg"><div class="prog-bar-fill" id="pb-${z.name}" style="width:0%"></div></div>
+    </div>
+  `;
+  document.getElementById("clockGrid").appendChild(card);
+});
+
+const blackoutCard = document.createElement("div");
+blackoutCard.className = "card blackout-card";
+blackoutCard.id = "blackout-card";
+blackoutCard.innerHTML = `
+  <div class="card-head">
+    <div class="card-status-label yellow" style="font-size: 20px;">Deployments are restricted during:</div>
+  </div>
+  <div class="card-body">
+    <div class="row">
+      <span class="row-val" id="blackout-desc"></span>
+    </div>
+    <div class="row">
+      <span class="row-val muted" id="blackout-details" style="font-size: 18px;" ><ul style="margin-left: 30px;"><li>Office off-hours (10:00 PM – 7:00 AM IST)</li><br/><li>DC peak hours (9:00 AM – 6:00 PM Local Time)</li></ul></span>
+    </div>
+  </div>
+  <div class="timer-block">
+    <span class="timer-label"></span>
+    <span class="timer-val red" id="blackout-status">…</span>
+  </div>
+`;
+document.getElementById("clockGrid").appendChild(blackoutCard);
+
+// Cache DOM refs once
+const refs = {};
+zones.forEach(z => {
+  refs[z.name] = {
+    card:    document.getElementById("card-" + z.name),
+    badge:   document.getElementById("badge-" + z.name),
+    lt:      document.getElementById("lt-" + z.name),
+    tb:      document.getElementById("tb-" + z.name),
+    tl:      document.getElementById("tl-" + z.name),
+    tlLabel: document.getElementById("tl-label-" + z.name),
+    pb:      document.getElementById("pb-" + z.name),
+  };
+});
+
+let lastMinute = -1;
+
+function update() {
+  const curMin = getISTMinutes();
+  const istTime = nowIn("Asia/Kolkata", {hour:"numeric", minute:"2-digit", second:"2-digit", hour12:true});
+  document.getElementById("ist-time").textContent = istTime;
+
+  // Global blackout: 22:00–07:00 IST
+  const blackoutActive = (() => {
+    const s = 22 * 60, e = 7 * 60;
+    return curMin >= s || curMin <= e;
+  })();
+  const blackoutStatus = document.getElementById("blackout-status");
+  if (blackoutActive) {
+    const until = curMin >= 22*60 ? (7*60 + 1440 - curMin) : (7*60 - curMin);
+    blackoutStatus.textContent = "🔴 Restriction — ends in " + minutesToHM(until);
+  } else {
+    blackoutStatus.textContent = "";
+  }
+/*
+  const blackoutActive = (() => {
+    const s = 16 * 60;      // 4:00 PM
+    const e = 16 * 60 + 40; // 4:20 PM
+
+    return curMin >= s && curMin < e;
+})();
+
+const blackoutStatus = document.getElementById("blackout-status");
+
+if (blackoutActive) {
+    const until = (16 * 60 + 40) - curMin;
+
+    blackoutStatus.textContent =
+        "🔴 SD restriction — ends in " + minutesToHM(until);
+} else {
+    blackoutStatus.textContent = "";
+}
+*/
+
+
+  // Compute states
+  let countAllowed = 0, countRestricted = 0, countWarning = 0;
+  const states = zones.map(z => {
+    const rawInfo = timeInfo(curMin, z.start, z.end);
+    const activeAllowed = !blackoutActive && rawInfo.allowed;
+    const warn = activeAllowed && rawInfo.rem <= 120;
+    if (activeAllowed) { countAllowed++; if (warn) countWarning++; }
+    else countRestricted++;
+    const info = blackoutActive ? { ...rawInfo, allowed: false } : rawInfo;
+    return { z, info, warn };
+  });
+
+  // Sort: allowed → warning → restricted
+  states.sort((a, b) => {
+    const r = x => x.info.allowed ? (x.warn ? 1 : 0) : 2;
+    return r(a) - r(b);
+  });
+
+  // Reorder grid
+  const grid = document.getElementById("clockGrid");
+  states.forEach(({z}) => grid.appendChild(refs[z.name].card));
+  grid.appendChild(blackoutCard);
+
+  // Summary
+  document.getElementById("summary").innerHTML = `
+    <div class="summary-pill green"><span class="dot"></span>${countAllowed} Allowed</div>
+    ${countWarning ? `<div class="summary-pill yellow"><span class="dot"></span>${countWarning} &lt;2h Warning</div>` : ""}
+    <div class="summary-pill red"><span class="dot"></span>${countRestricted} Restricted</div>
+  `;
+
+  // Update each card
+  states.forEach(({z, info, warn}) => {
+    const r = refs[z.name];
+
+    // Local time — no seconds, tabular nums prevent layout shift
+    const lt = nowIn(z.tz, {hour:"numeric", minute:"2-digit", hour12:true});
+    if (r.lt.textContent !== lt) r.lt.textContent = lt;
+
+    if (info.allowed) {
+      const cls = warn ? "warning" : "allowed";
+      const col = warn ? "yellow" : "green";
+      r.card.className        = "card " + cls;
+      r.badge.className       = "card-status-label " + col;
+      r.badge.innerHTML       = warn ? "⚠️ ALLOWED" : "🟢 ALLOWED";
+      r.tb.className          = "timer-block " + col;
+      r.tlLabel.className     = "timer-label " + col;
+      r.tlLabel.textContent   = "Ends In";
+      r.tl.className          = "timer-val " + col;
+      r.tl.textContent        = minutesToHM(info.rem);
+      r.pb.className          = "prog-bar-fill " + col;
+      r.pb.style.width        = info.pct + "%";
+    } else {
+      r.card.className        = "card restricted";
+      r.badge.className       = "card-status-label red";
+      r.badge.innerHTML       = "🔴 RESTRICTED";
+      r.tb.className          = "timer-block red";
+      r.tlLabel.className     = "timer-label red";
+      r.tlLabel.textContent   = "Opens In";
+      r.tl.className          = "timer-val red";
+      r.tl.textContent        = minutesToHM(info.until);
+      r.pb.className          = "prog-bar-fill red";
+      const wlen = (() => {
+        const s = toMinutes(z.start), e = toMinutes(z.end), DAY = 1440;
+        return (e >= s) ? DAY - (e - s) : s - e;
+      })();
+      const elapsed = wlen - info.until;
+      r.pb.style.width = Math.max(0, Math.min(100, (elapsed / wlen) * 100)) + "%";
+    }
+  });
+}
+
+// Run once immediately and refresh every second
+update();
+setInterval(update, 1000);
+</script>
+</body>
+</html>
